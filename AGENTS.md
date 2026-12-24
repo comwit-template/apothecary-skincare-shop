@@ -31,7 +31,7 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
 - `src/lib/shop-mode.ts` decides. Unless `NEXT_PUBLIC_SHOP_MODE=live`,
   `src/services/app/state/source.ts` picks `src/lib/sample-shop`, and the cart and
   orders stay in the visitor's browser. There is no login or payment.
-- Until then, change products, detail pages, banners and home sections in
+- Until then, change products, detail pages, the shelf, ingredients and home sections in
   `src/lib/sample-shop/items.ts`, pictures in `public/sample/`, and the shop name,
   opening hours and business details in `src/lib/shop-info.ts`.
 - Before the first deployment, register `SITE_URL` with `upsert_envs` (Deploy, step 1).
@@ -43,14 +43,15 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
   running on samples with no database or photo storage yet, and give this message to
   copy and fill in:
 
-  > 이 사이트를 우리 가게에 맞게 바꿔 줘.
+  > 이 사이트를 우리 브랜드에 맞게 바꿔 줘.
   >
-  > 상호:
-  > 하는 일:
-  > 전화번호와 이메일:
-  > 주소와 영업시간:
-  > 대표 상품과 가격:
-  > 배송비와 무료 배송 기준:
+  > 브랜드 이름:
+  > 파는 상품과 가격:
+  > 상품마다 용량과 전성분:
+  > 대표 성분:
+  > 배송비와 출고일:
+  > 사업자 정보와 통신판매업 신고번호:
+  > 고객센터 연락처:
   > 원하는 색이나 분위기:
   >
   > 빈칸은 나한테 물어봐 줘. 견본으로 들어 있는 이름, 글, 사진, 상품을 이 정보에 맞게 전부 맞춰 줘. 다 되면 데이터베이스와 사진 저장소를 연결해 관리자에서 고칠 수 있게 하고, 실제로 주문을 받게 바꿔서 배포해 줘.
@@ -62,13 +63,6 @@ resource IDs or `DATABASE_URL`. Do not start the dev server during setup.
 - "DB 연동해줘", "스토리지 연동해줘", or a request to edit products in the admin, start
   selling or take orders mean the same skill from its connect step, with the sample as it is.
 - Never add a second sample path or connect sample orders to payment.
-
-## First shop request
-
-For the first storefront request in a generated project, use the `shop-setup` skill
-while it is installed. It selects a brand reference, preserves commerce/admin
-behavior, shapes the sample shop and removes only its own bootstrap files
-after successful checks. Do not run that one-time cleanup in this source repository.
 
 ## Development Flow
 
@@ -272,16 +266,27 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Shop UI routing
 
 Before shopping UI work, read `docs/shop-design.md`. Keep the home page driven by
-administrator-managed banners, categories and real product listings. Reuse the
+the administrator-managed shelf, ingredients, categories and real product listings. Reuse the
 existing `isMobile` decisions and installed mobile shell/route groups; do not run
 first-time app setup again. Preserve checkout's layout and payment widget lifecycle
 when extending navigation. No migration in `migrations/` is applied by the template;
 `open-shop` applies them once the user has agreed.
 
-A detail page body is `products.detail` (`src/lib/commerce/product-detail.ts`): scenes,
-swatches, facts, table, notice. A home section with an `image` shows it large beside its
-products, so it also serves as a lookbook entry. Whatever a design adds to a screen must
-be editable in the admin and copied by `pnpm seed:catalog`.
+The look is one idea: a shelf on a tiled wall is both the banner and the product list. `Pack`
+(`src/services/app/_components/pack.tsx`) stands one cut-out bottle on the bottom of its box and prints
+the label (`detail.label`, `detail.number`, the first ingredient, the size) as text; nothing is written
+in the photos. Its size comes from the parent's `--unit`, the height of a bottle whose
+`pack.height` is 100. Shelf photos are empty walls seen straight on, and `line` says how far down
+(percent) bottles stand; neighbouring photos are mirrored so tile lines continue.
+Ingredients join by name: `detail.ingredients[].name` equals `ingredients[].name` in the home document
+(`src/lib/shelf.ts`). Picking one fades every other bottle with `data-dim`.
+Cosmetics copy never claims treatment, regeneration, acne improvement or clinical numbers, and never
+calls the shop a pharmacy; an ingredient line says what it is, not what it does to skin.
+
+A detail page body is `products.detail` (`src/lib/commerce/product-detail.ts`): label, number, pack,
+ingredients, howto, scenes, swatches, facts, table, notice. A home section with an `image` shows it
+large beside its products. Whatever a design adds to a screen must be editable in the admin and copied
+by `pnpm seed:catalog`.
 
 <!-- comwit:payment-setup -->
 ## Payment continuation

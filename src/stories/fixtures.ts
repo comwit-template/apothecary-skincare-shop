@@ -16,6 +16,7 @@ import type {
   CustomerView,
   SettingsView,
 } from "@/lib/commerce";
+import type { StorefrontView } from "@/lib/storefront";
 import type { ListQuery } from "@/services/admin/_components/commerce";
 export const product: ProductView = {
   id: "0195aa00-1111-7111-8111-111111111111",
@@ -162,6 +163,10 @@ export const settings: SettingsView = {
   storageReady: true,
   appUrl: "https://shop.example.test",
 };
+const shelfInput = ({ products, ...photos }: StorefrontView["shelf"]) => ({
+  ...photos,
+  productIds: products.map((item) => item.id),
+});
 /** 견본 상점을 채운 화면. 관리자 화면을 소개용으로 찍을 때도 쓴다: `parameters: { apiMock: { data: sampleStore } }` */
 export const sampleStore = {
   products: sampleData.products.map((item) => ({
@@ -170,11 +175,14 @@ export const sampleStore = {
   })),
   categories: sampleData.categories,
   storefront: {
-    banners: sampleData.home.banners,
-    collections: sampleData.home.collections.map(({ products, ...section }) => ({
-      ...section,
-      productIds: products.map((item) => item.id),
-    })),
+    shelf: shelfInput(sampleData.home.shelf),
+    ingredients: sampleData.home.ingredients,
+    collections: sampleData.home.collections.map(
+      ({ products, ...section }) => ({
+        ...section,
+        productIds: products.map((item) => item.id),
+      }),
+    ),
   },
   cart: {},
 };

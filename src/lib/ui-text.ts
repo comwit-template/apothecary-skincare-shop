@@ -203,13 +203,11 @@ export const storefrontText = {
   categories: "상품 카테고리",
   searchProducts: "상품 검색",
   search: "검색",
-  banners: "스토어 배너",
-  previousBanner: "이전 배너",
-  nextBanner: "다음 배너",
   pages: {
     home: "홈",
     products: "상품 목록",
     "product-detail": "상품 상세",
+    ingredients: "성분",
     cart: "장바구니",
     checkout: "주문서",
     "checkout-result": "주문 결과",
@@ -219,6 +217,6 @@ export const storefrontText = {
     orders: "주문 내역",
     "order-detail": "주문 상세",
   },
-  empty: "표시할 상품이 없습니다.",
-  newArrivals: "새 상품",
+  empty: "맞는 상품이 없어요.",
+  newArrivals: "새로 들어온 것",
 } as const;

@@ -96,7 +96,7 @@ it("moves the whole sample shop so the live screens show the same content", asyn
     added: products.length,
     homeKept: false,
   });
-  // 배너, 진열, 카테고리, 순서, 상세페이지, 가격, 재고, 연결 주소까지 모두 같아야 한다.
+  // 선반, 성분, 진열, 카테고리, 병과 라벨, 상세페이지, 가격, 재고, 연결 주소까지 모두 같아야 한다.
   expect(await visible(await find())).toEqual(await visible(home));
   expect(await visible((await allProducts()).map(presentProduct))).toEqual(
     await visible(products),
@@ -115,6 +115,10 @@ it("keeps the owner's edits, category photos and stock when it runs again", asyn
   const { id, slug, name } = (await catalogRepository.findCategories())[0];
   await catalogRepository.save(
     { ...presentProduct(product), name: "주인이 고친 상품" },
+    "owner",
+  );
+  await catalogRepository.saveCategory(
+    { id, slug, name, image: Object.values(photos)[0] },
     "owner",
   );
   // 사진을 보내지 않으면 저장된 사진을 그대로 둔다.

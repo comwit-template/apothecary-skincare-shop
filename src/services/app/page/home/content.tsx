@@ -1,20 +1,27 @@
 "use client";
 import Link from "next/link";
-import { BannerRail } from "./banner-rail";
-import { useCatalog } from "@/services/app/state/catalog";
-import { ProductCard } from "@/services/app/_components/product-card";
-import { ShopFooter } from "@/services/app/_components/shop-footer";
 import type { ReactNode } from "react";
+import { ingredientHref } from "@/lib/shelf";
+import type { StorefrontView } from "@/lib/storefront";
+import { useCatalog } from "@/services/app/state/catalog";
+import { Cabinet } from "@/services/app/_components/cabinet";
+import { ShopFooter } from "@/services/app/_components/shop-footer";
+import { Shelf } from "./shelf";
+
 export function HomeContent({ newArrivals }: { newArrivals: ReactNode }) {
   const home = useCatalog((s) => s.home.suspend()).data;
   if (!home) return null;
+  const { shelf, ingredients, collections, categories } = home;
+  const pictured = ingredients.filter(({ image }) => image);
   return (
     <main className="shop-home">
-      {home.banners.length > 0 && <BannerRail banners={home.banners} />}
-      {home.categories.length > 0 && (
+      {shelf.products.length > 0 && (
+        <Shelf shelf={shelf} ingredients={ingredients} />
+      )}
+      {categories.length > 0 && (
         <nav aria-label="상품 카테고리" className="shop-categories">
           <Link href="/products">전체</Link>
-          {home.categories.map((category) => (
+          {categories.map((category) => (
             <Link key={category.id} href={`/products?category=${category.id}`}>
               {category.image && (
                 <img
@@ -29,31 +36,61 @@ export function HomeContent({ newArrivals }: { newArrivals: ReactNode }) {
           ))}
         </nav>
       )}
-      {home.collections.map((collection, index) => (
-        <section key={collection.title + index} className="shop-section">
-          <h2>{collection.title}</h2>
-          <ul className="shop-product-grid">
-            {collection.image && (
-              <li className="shop-section-photo">
-                <img
-                  src={collection.image.url}
-                  width={collection.image.width}
-                  height={collection.image.height}
-                  alt=""
-                  loading="lazy"
-                />
-              </li>
-            )}
-            {collection.products.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} />
+      {collections.slice(0, 1).map(section)}
+      {pictured.length > 0 && (
+        <section className="of-raw" aria-labelledby="of-raw-title">
+          <h2 id="of-raw-title">병에 담은 것</h2>
+          <ul>
+            {pictured.map(({ name, latin, image }) => (
+              <li key={name}>
+                <Link href={ingredientHref(name)}>
+                  <img
+                    src={image!.thumb ?? image!.url}
+                    width={image!.width}
+                    height={image!.height}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span className="of-latin" aria-hidden="true">
+                    {latin}
+                  </span>
+                  <span>{name}</span>
+                </Link>
               </li>
             ))}
           </ul>
         </section>
-      ))}
+      )}
+      {collections.slice(1).map(section)}
       {newArrivals}
       <ShopFooter />
     </main>
+  );
+}
+
+function section(
+  { title, image, products }: StorefrontView["collections"][number],
+  index: number,
+) {
+  return (
+    <section
+      key={title + index}
+      className="of-collection"
+      data-photo={image ? true : undefined}
+    >
+      {image && (
+        <img
+          src={image.url}
+          width={image.width}
+          height={image.height}
+          alt=""
+          loading="lazy"
+        />
+      )}
+      <div>
+        <h2>{title}</h2>
+        <Cabinet products={products} />
+      </div>
+    </section>
   );
 }

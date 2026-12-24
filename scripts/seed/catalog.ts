@@ -15,9 +15,13 @@ export function samplePhotos(): Record<string, string> {
     ...products.flatMap(({ images, detail }) => [
       ...images,
       ...detail.scenes.map((scene) => scene.image),
+      ...(detail.pack ? [detail.pack.image] : []),
     ]),
     ...categories.flatMap((category) => category.image ?? []),
-    ...home.banners.map((banner) => banner.image),
+    ...[home.shelf.wide, home.shelf.tall, home.shelf.cell].flatMap(
+      (photo) => photo?.image ?? [],
+    ),
+    ...home.ingredients.flatMap((item) => item.image ?? []),
     ...home.collections.flatMap((section) => section.image ?? []),
   ];
   return Object.fromEntries(images.map(({ url }) => [url, "public" + url]));
@@ -68,6 +72,9 @@ export async function seedCatalog(photos: Record<string, ImageAsset>) {
           images: product.images.map(uploaded),
           detail: {
             ...detail,
+            ...(detail.pack
+              ? { pack: { ...detail.pack, image: uploaded(detail.pack.image) } }
+              : {}),
             scenes: detail.scenes.map((scene) => ({
               ...scene,
               image: uploaded(scene.image),
@@ -109,27 +116,31 @@ export async function seedCatalog(photos: Record<string, ImageAsset>) {
   }
 
   const homeKept = Boolean(await storefrontRepository.find());
-  if (!homeKept)
+  if (!homeKept) {
+    const idsOf = (items: typeof products) =>
+      items.flatMap(({ slug }) => productIds.get(slug) ?? []);
+    const { wide, tall, cell, products: shelved } = home.shelf;
+    const moved = (photo: NonNullable<typeof wide>) => ({
+      ...photo,
+      image: uploaded(photo.image),
+    });
     await storefrontRepository.save({
-      banners: home.banners.map((banner) => ({
-        ...banner,
-        image: uploaded(banner.image),
-        // 견본 주소의 카테고리와 상품은 slug 이므로 저장된 id 로 바꾼다.
-        href: banner.href
-          .replace(
-            /(?<=\?category=).+$/,
-            (slug) => categoryIds.get(slug) ?? slug,
-          )
-          .replace(
-            /(?<=^\/products\/).+$/,
-            (slug) => productIds.get(slug) ?? slug,
-          ),
+      shelf: {
+        ...(wide ? { wide: moved(wide) } : {}),
+        ...(tall ? { tall: moved(tall) } : {}),
+        ...(cell ? { cell: moved(cell) } : {}),
+        productIds: idsOf(shelved),
+      },
+      ingredients: home.ingredients.map(({ image, ...ingredient }) => ({
+        ...ingredient,
+        ...(image ? { image: uploaded(image) } : {}),
       })),
       collections: home.collections.map(({ title, image, products }) => ({
         title,
         ...(image ? { image: uploaded(image) } : {}),
-        productIds: products.flatMap((p) => productIds.get(p.slug) ?? []),
+        productIds: idsOf(products),
       })),
     });
+  }
   return { added, homeKept };
 }

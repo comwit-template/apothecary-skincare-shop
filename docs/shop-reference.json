@@ -2646,6 +2646,11 @@
       "intercepted": false
     },
     {
+      "file": "src/app/(app)/(top-level)/ingredients/page.tsx",
+      "path": "/ingredients",
+      "intercepted": false
+    },
+    {
       "file": "src/app/(app)/(entry)/login/page.tsx",
       "path": "/login",
       "intercepted": false

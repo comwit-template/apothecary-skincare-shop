@@ -1,10 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { buyableSku } from "@/lib/shelf";
 import { keepPreviousKey } from "@/lib/state";
 import { useCatalog } from "@/services/app/state/catalog";
 import { useMobile } from "@comwit/ui";
+import { ShopFooter } from "@/services/app/_components/shop-footer";
 import { Purchase } from "./purchase";
+import { Stage } from "./stage";
 import { Story } from "./story";
 import { ProductNotFound } from "./not-found";
 
@@ -18,8 +21,7 @@ export { ProductNotFound } from "./not-found";
 //   - 목록에서 소프트 내비: detail 모델의 `seed` 가 list 캐시의 항목을 찾아 바로 그린다(`isPartial: true`, 스켈레톤 없음).
 //     커밋 뒤 백그라운드로 전체 상세를 다시 받아 최신 재고로 올라간다.
 //   - 목록 캐시가 없는 소프트 내비(장바구니 → 상품): 클라에서 기다리는 동안 스켈레톤.
-// 상세에만 있는 데이터(관련 상품·리뷰 등)는 별도 query 를 자식 컴포넌트의 자기 Suspense 경계 안에서 `.suspend()` 한다
-// (섹션 뼈대 fallback) — 상세 본문 선택자에는 detail 만 `.suspend()` 한다.
+// 옆에 선 병은 Stage 가 목록을 따로 불러 나중에 그린다.
 export default function ProductDetail({
   productId,
 }: {
@@ -31,9 +33,7 @@ export default function ProductDetail({
     detail: state.detail.suspend(productId ?? keepPreviousKey),
     actions: state.actions,
   }));
-  const gallery = useRef<HTMLDivElement>(null);
-  // 옵션을 고르면 관리자에서 연결한 사진을 맨 앞에 둔다.
-  const [chosen, setChosen] = useState<string>();
+  const [skuId, setSkuId] = useState<string>();
   const product = catalog.detail.data;
   if (productId == null && !product && !catalog.detail.isSuccess) return null;
 
@@ -48,46 +48,51 @@ export default function ProductDetail({
       key={product.id}
       product={product}
       mobile={isMobile}
-      onSelect={(sku) => {
-        const photo = product.detail.swatches.find(
-          ({ value, image }) =>
-            image && sku.options.some((option) => option.value === value),
-        )?.image;
-        if (!photo) return;
-        setChosen(photo);
-        gallery.current?.scrollTo({ left: 0 });
-      }}
+      onSelect={({ id }) => setSkuId(id)}
     />
   );
-  const images = product.images.toSorted(
-    (a, b) => Number(b.url === chosen) - Number(a.url === chosen),
+  const sku =
+    product.skus.find(({ id }) => id === skuId) ?? buyableSku(product);
+  // 옵션에 연결한 사진이 있으면 맨 앞에 둔다.
+  const linked = product.detail.swatches.find(
+    ({ value, image }) =>
+      image && sku?.options.some((option) => option.value === value),
+  )?.image;
+  // 병 사진이 있으면 선반에 세우고, 첫 번째 사진은 목록과 장바구니에만 쓴다.
+  const { pack, number } = product.detail;
+  const images = (pack ? product.images.slice(1) : product.images).toSorted(
+    (a, b) => Number(b.url === linked) - Number(a.url === linked),
   );
   return (
-    <main
-      aria-busy={catalog.detail.isPartial}
-      className="shop-detail"
-      data-mobile={isMobile || undefined}
-    >
-      <div className="shop-gallery" ref={gallery}>
-        {images.map((image, index) => (
-          <img
-            key={image.url}
-            src={image.url}
-            width={image.width}
-            height={image.height}
-            alt={`${product.name} ${index + 1}`}
-            loading={index === 0 ? "eager" : "lazy"}
-          />
-        ))}
-      </div>
-      <section className="shop-product-info">
-        <h1>{product.name}</h1>
-        <p className="shop-price">{product.priceLabel}</p>
-        <p className="shop-description">{product.description}</p>
-        {!isMobile && purchase}
-      </section>
-      <Story detail={product.detail} />
-      {isMobile && purchase}
-    </main>
+    <>
+      <main
+        aria-busy={catalog.detail.isPartial}
+        className="shop-detail"
+        data-mobile={isMobile || undefined}
+      >
+        <div className="shop-gallery">
+          {pack && <Stage product={product} sku={sku} />}
+          {images.map((image, index) => (
+            <img
+              key={image.url}
+              src={image.url}
+              width={image.width}
+              height={image.height}
+              alt={`${product.name} ${index + 1}`}
+              loading={index === 0 && !pack ? "eager" : "lazy"}
+            />
+          ))}
+        </div>
+        <section className="shop-product-info">
+          {number && <p className="of-number">No.{number}</p>}
+          <h1>{product.name}</h1>
+          <p className="shop-description">{product.description}</p>
+          {!isMobile && purchase}
+        </section>
+        <Story detail={product.detail} />
+        {isMobile && purchase}
+      </main>
+      {!isMobile && <ShopFooter />}
+    </>
   );
 }

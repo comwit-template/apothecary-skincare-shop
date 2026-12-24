@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { productDetailSchema } from "@/lib/commerce";
 import {
@@ -7,6 +8,7 @@ import {
   sampleData,
   sampleOrders,
 } from "@/lib/sample-shop";
+import { holds, matchesFirst } from "@/lib/shelf";
 import { SETUP_PROMPT } from "@/lib/setup-prompt";
 import { samplePhotos } from "../scripts/seed/catalog";
 
@@ -29,13 +31,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const { products, categories, home } = sampleData;
 
-it("links every banner, section, category and swatch to something that exists", async () => {
-  const links = [
-    "/products",
-    ...categories.map((category) => "/products?category=" + category.id),
-    ...products.map((product) => "/products/" + product.id),
-  ];
-  for (const banner of home.banners) expect(links).toContain(banner.href);
+it("links every section, category and swatch to something that exists", async () => {
   for (const section of home.collections)
     expect(section.products.length).toBeGreaterThan(0);
   for (const category of categories)
@@ -61,6 +57,72 @@ it("has every picture file and stays inside the limits of the admin form", () =>
   );
   for (const detail of JSON.parse(absolute))
     expect(productDetailSchema.parse(detail)).toEqual(detail);
+});
+
+it("ties every ingredient to bottles on the shelf and prints the first one on the label", () => {
+  const names = home.ingredients.map(({ name }) => name);
+  expect(new Set(names).size).toBe(names.length);
+  for (const name of names)
+    expect(
+      home.shelf.products.some((product) => holds(product, name)),
+      name,
+    ).toBe(true);
+  for (const { name, detail } of products) {
+    expect(names, name).toContain(detail.ingredients[0]?.name);
+    if (!detail.pack) continue;
+    const { top, left, width, height } = detail.pack.label;
+    expect(left + width, name).toBeLessThanOrEqual(100.1);
+    expect(top + height, name).toBeLessThanOrEqual(100.1);
+  }
+});
+
+it("brings bottles with the picked ingredient forward and keeps the rest in order", () => {
+  const [{ name }] = home.ingredients;
+  const sorted = matchesFirst(products, name);
+  const has = products.filter((product) => holds(product, name));
+  expect(sorted).toEqual([
+    ...has,
+    ...products.filter((product) => !has.includes(product)),
+  ]);
+  expect(matchesFirst(products, "")).toEqual(products);
+});
+
+it("does not use words that make cosmetics look like medicine", () => {
+  const text = JSON.stringify(sampleData);
+  for (const word of [
+    "처방",
+    "조제",
+    "치료",
+    "재생",
+    "여드름",
+    "아토피",
+    "염증",
+    "미백",
+    "주름",
+    "임상",
+    "약국",
+  ])
+    expect(text.includes(word), word).toBe(false);
+});
+
+it("uses each photo at its written size", async () => {
+  const images = [
+    ...products.flatMap(({ images, detail }) => [
+      ...images,
+      ...(detail.pack ? [detail.pack.image] : []),
+      ...detail.scenes.map((scene) => scene.image),
+    ]),
+    ...[home.shelf.wide, home.shelf.tall, home.shelf.cell].flatMap(
+      (photo) => photo?.image ?? [],
+    ),
+    ...home.ingredients.flatMap((item) => item.image ?? []),
+    ...home.collections.flatMap((section) => section.image ?? []),
+  ];
+  for (const { url, width, height } of images)
+    expect(await sharp("public" + url).metadata(), url).toMatchObject({
+      width,
+      height,
+    });
 });
 
 it("filters by category and searches names without spaces", async () => {

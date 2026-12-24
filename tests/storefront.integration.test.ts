@@ -41,7 +41,7 @@ let client: Client;
 let productId: string;
 let categoryId: string;
 const image = {
-  url: "https://assets.invalid/products/banner.webp",
+  url: "https://assets.invalid/products/shelf.webp",
   width: 1600,
   height: 800,
 };
@@ -54,108 +54,104 @@ beforeEach(async () => {
   const now = new Date();
   productId = uuid();
   categoryId = uuid();
-  await context.db
-    .insert(schema.categories)
-    .values({
-      id: categoryId,
-      name: "Category",
-      slug: "category",
-      createdAt: now,
-      updatedAt: now,
-    });
-  await context.db
-    .insert(schema.products)
-    .values({
-      id: productId,
-      categoryId,
-      name: "Product",
-      slug: "product",
-      status: "active",
-      images: "[]",
-      createdAt: now,
-      updatedAt: now,
-    });
-  await context.db
-    .insert(schema.mediaAssets)
-    .values({
-      id: uuid(),
-      storageKey: "products/banner.webp",
-      status: "ready",
-      image: JSON.stringify(image),
-      ownerId: "admin",
-      createdAt: now,
-      updatedAt: now,
-    });
+  await context.db.insert(schema.categories).values({
+    id: categoryId,
+    name: "Category",
+    slug: "category",
+    createdAt: now,
+    updatedAt: now,
+  });
+  await context.db.insert(schema.products).values({
+    id: productId,
+    categoryId,
+    name: "Product",
+    slug: "product",
+    status: "active",
+    images: "[]",
+    createdAt: now,
+    updatedAt: now,
+  });
+  await context.db.insert(schema.mediaAssets).values({
+    id: uuid(),
+    storageKey: "products/shelf.webp",
+    status: "ready",
+    image: JSON.stringify(image),
+    ownerId: "admin",
+    createdAt: now,
+    updatedAt: now,
+  });
 });
 afterEach(() => {
   client.close();
   rmSync(dir, { recursive: true, force: true });
 });
-it("publishes administrator uploads, links and order from the persisted home document", async () => {
+it("publishes administrator uploads, shelf order and ingredients from the persisted home document", async () => {
   const input = {
-    banners: [
-      { image, alt: "First banner", href: "/products", enabled: true },
-      { image, alt: "Second banner", href: "/cart", enabled: true },
+    shelf: {
+      wide: { image, line: 76.5 },
+      tall: { image, line: 78 },
+      productIds: [productId],
+    },
+    ingredients: [
+      { name: "판테놀", latin: "Panthenol", text: "한 줄 설명", image },
+      { name: "병풀", latin: "", text: "" },
     ],
     collections: [{ title: "Selected", productIds: [productId] }],
   };
   await adminSave(input);
   expect(await adminFind()).toEqual(input);
   const home = await publicFind();
-  expect(home.banners.map((banner) => banner.alt)).toEqual([
-    "First banner",
-    "Second banner",
-  ]);
+  expect(home.shelf).toMatchObject({
+    wide: { image, line: 76.5 },
+    products: [{ id: productId }],
+  });
+  expect(home.ingredients).toEqual(input.ingredients);
   expect(home.collections[0].products[0].id).toBe(productId);
   expect(home.categories[0].id).toBe(categoryId);
-  await adminSave({ ...input, banners: [...input.banners].reverse() });
-  expect((await publicFind()).banners[0].href).toBe("/cart");
+  await adminSave({ ...input, ingredients: input.ingredients.toReversed() });
+  expect((await publicFind()).ingredients[0].name).toBe("병풀");
 });
-it("renders no artificial banner and removes disabled banners and unpublished collections", async () => {
-  expect((await publicFind()).banners).toEqual([]);
+it("shows an empty shelf at first and takes unpublished products off the shelf and collections", async () => {
+  expect((await publicFind()).shelf.products).toEqual([]);
   await adminSave({
-    banners: [{ image, alt: "Hidden", href: "/products", enabled: false }],
+    ...emptyStorefront(),
+    shelf: { productIds: [productId] },
     collections: [{ title: "Selected", productIds: [productId] }],
   });
   await context
     .db!.update(schema.products)
     .set({ status: "draft" })
     .where(eq(schema.products.id, productId));
-  expect(await publicFind()).toMatchObject({ banners: [], collections: [] });
+  expect(await publicFind()).toMatchObject({
+    shelf: { products: [] },
+    collections: [],
+  });
   await adminSave(emptyStorefront());
   expect(await adminFind()).toEqual(emptyStorefront());
 });
-it("protects editing, validates links and rejects an unverified upload without replacing saved content", async () => {
+it("protects editing, validates the standing height and rejects an unverified upload without replacing saved content", async () => {
   context.admin = false;
   await expect(adminSave(emptyStorefront())).rejects.toThrow("Unauthorized");
   await expect(adminFind()).rejects.toThrow("Unauthorized");
   context.admin = true;
-  for (const href of [
-    "javascript:alert(1)",
-    "//example.test",
-    "/\\example.test",
-  ])
+  for (const line of [0, 100, Number.NaN])
     expect(
       storefrontSchema.safeParse({
-        banners: [{ image, alt: "Banner", href, enabled: true }],
+        ...emptyStorefront(),
+        shelf: { cell: { image, line }, productIds: [] },
       }).success,
     ).toBe(false);
-  await expect(
-    adminSave({
-      banners: [
-        {
-          image: {
-            ...image,
-            url: "https://assets.invalid/products/missing.webp",
-          },
-          alt: "Missing",
-          href: "/products",
-          enabled: true,
-        },
-      ],
-      collections: [],
-    }),
-  ).rejects.toThrow();
+  const missing = {
+    ...image,
+    url: "https://assets.invalid/products/missing.webp",
+  };
+  for (const input of [
+    { shelf: { tall: { image: missing, line: 78 }, productIds: [] } },
+    { ingredients: [{ name: "병풀", latin: "", text: "", image: missing }] },
+  ])
+    await expect(
+      adminSave({ ...emptyStorefront(), ...input }),
+    ).rejects.toThrow();
   expect(await adminFind()).toEqual(emptyStorefront());
 });
 it("filters products by the selected real category on the server", async () => {

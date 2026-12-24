@@ -29,14 +29,13 @@ export const Sample: Story = {
   name: "견본 상점",
   parameters: { apiMock: { data: sampleStore } },
 };
-export const ProductsOnly: Story = { name: "배너 없음 · 실제 상품" };
+export const ProductsOnly: Story = { name: "선반 없음 · 실제 상품" };
 export const ManagedCollection: Story = {
   name: "관리자 진열",
   parameters: {
     apiMock: {
       data: {
         storefront: {
-          banners: [],
           collections: [
             { title: "관리자가 등록한 진열", productIds: [product.id] },
           ],
@@ -54,49 +53,26 @@ export const Loading: Story = {
   parameters: { apiMock: { mode: "loading" } },
 };
 
-function exampleBanner(alt: string, color: string, href: string) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400"><rect width="1200" height="400" fill="${color}"/><text x="600" y="225" fill="white" text-anchor="middle" font-size="72">${alt}</text></svg>`;
-  return {
-    alt,
-    href,
-    enabled: true,
-    image: {
-      url: "data:image/svg+xml," + encodeURIComponent(svg),
-      width: 1200,
-      height: 400,
-    },
-  };
-}
-export const ManagedBanners: Story = {
-  name: "관리자 배너 순서와 노출",
-  parameters: {
-    apiMock: {
-      data: {
-        storefront: {
-          banners: [
-            exampleBanner("첫 배너", "#354a63", "/products"),
-            {
-              ...exampleBanner("비공개 배너", "#323232", "/products"),
-              enabled: false,
-            },
-            exampleBanner("두 번째 배너", "#455749", "/products/" + product.id),
-          ],
-          collections: [],
-        },
-      },
-    },
-  },
+export const Fade: Story = {
+  name: "선반에서 성분 고르기",
+  parameters: { apiMock: { data: sampleStore } },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const region = within(
-      await canvas.findByRole("region", { name: "스토어 배너" }),
+    const shelf = await within(canvasElement).findByRole("region", {
+      name: "선반",
+    });
+    const [{ name }] = sampleStore.storefront.ingredients;
+    const button = within(shelf).getByRole("button", {
+      name: new RegExp("^" + name),
+    });
+    await userEvent.click(button);
+    const has = sampleStore.products.filter((item) =>
+      item.detail.ingredients.some((i) => i.name === name),
+    ).length;
+    await expect(shelf.querySelectorAll("li:not([data-dim])")).toHaveLength(
+      has,
     );
-    await expect(region.getAllByRole("img")).toHaveLength(2);
-    await expect(region.queryByAltText("비공개 배너")).toBeNull();
-    await userEvent.click(region.getByRole("button", { name: "다음 배너" }));
-    await expect(await region.findByText("2 / 2")).toBeVisible();
-    await expect(
-      region.getByRole("link", { name: "두 번째 배너" }),
-    ).toHaveAttribute("href", "/products/" + product.id);
+    // 한 번 더 누르면 모두 돌아온다.
+    await userEvent.click(button);
+    await expect(shelf.querySelectorAll("li[data-dim]")).toHaveLength(0);
   },
 };

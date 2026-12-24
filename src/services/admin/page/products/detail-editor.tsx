@@ -7,6 +7,7 @@ import { Textarea } from "@/lib/components/ui/textarea";
 import { TextField } from "@/lib/components/ui/text-field";
 import type { ProductDetail, ProductInput } from "@/lib/commerce";
 import { ImageField } from "@/services/admin/_components";
+import { useStorefront } from "@/services/admin/state/storefront";
 
 type Table = ProductDetail["table"];
 const tableToText = ({ columns, rows }: Table) =>
@@ -33,7 +34,7 @@ function swap<T>(items: T[], index: number, other: number) {
   return next;
 }
 
-/** 상세페이지 본문: 큰 사진과 글, 옵션별 사진, 상품 정보, 표, 안내. 비운 칸은 화면에 나오지 않는다. */
+/** 상세페이지 본문: 병과 라벨, 큰 사진과 글, 성분, 쓰는 방법, 상품 정보, 표, 안내. 비운 칸은 화면에 나오지 않는다. */
 export function DetailEditor({
   draft,
   onChange,
@@ -42,6 +43,11 @@ export function DetailEditor({
   onChange(draft: ProductInput): void;
 }) {
   const { scenes, swatches, facts, table, notice } = draft.detail;
+  const { label, number, pack, ingredients, howto } = draft.detail;
+  // 성분으로 찾기에 나오는 이름은 연결 설정에서 정한다.
+  const known = (useStorefront((s) => s.data.load()).data?.ingredients ?? [])
+    .map(({ name }) => name)
+    .filter((name) => !ingredients.some((item) => item.name === name));
   const [tableText, setTableText] = useState(() => tableToText(table));
   const update = (patch: Partial<ProductDetail>) =>
     onChange({ ...draft, detail: { ...draft.detail, ...patch } });
@@ -53,6 +59,81 @@ export function DetailEditor({
 
   return (
     <div className="space-y-8">
+      <Group title="선반에 세울 병">
+        <p className="text-body-sm text-muted-foreground">
+          바탕이 투명하고 병의 가장자리에 맞게 자른 사진(webp, png)을 올리세요.
+          비우면 첫 번째 상품 사진을 세우고 라벨 글자는 넣지 않습니다.
+        </p>
+        {pack && (
+          <div className="flex flex-wrap items-start gap-6">
+            <PackPreview pack={pack} />
+            <div className="grid flex-1 grid-cols-2 gap-3">
+              <PercentField
+                label="선반에서의 키"
+                helperText="가장 큰 병이 100"
+                min={10}
+                value={pack.height}
+                onChange={(height) => update({ pack: { ...pack, height } })}
+              />
+              <span />
+              {LABEL_FIELDS.map(([key, name]) => (
+                <PercentField
+                  key={key}
+                  label={`라벨 ${name}`}
+                  helperText="병 사진에 대한 %"
+                  value={pack.label[key]}
+                  onChange={(value) =>
+                    update({
+                      pack: { ...pack, label: { ...pack.label, [key]: value } },
+                    })
+                  }
+                />
+              ))}
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="justify-self-start"
+                onClick={() => update({ pack: undefined })}
+              >
+                병 사진 제거
+              </Button>
+            </div>
+          </div>
+        )}
+        <ImageField
+          label={pack ? "병 사진 바꾸기" : "병 사진"}
+          onImage={(image) =>
+            update({
+              pack: {
+                height: 80,
+                label: { top: 40, left: 0, width: 100, height: 45 },
+                ...pack,
+                image,
+              },
+            })
+          }
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="라벨의 영어 이름">
+            <Input
+              value={label}
+              maxLength={30}
+              placeholder="Toner"
+              onChange={(event) => update({ label: event.target.value })}
+            />
+          </TextField>
+          <TextField label="라벨의 번호">
+            <Input
+              value={number}
+              maxLength={6}
+              placeholder="03"
+              onChange={(event) => update({ number: event.target.value })}
+            />
+          </TextField>
+        </div>
+      </Group>
+
       <Group title="큰 사진과 글">
         {scenes.map((scene, index) => (
           <div key={scene.image.url + index} className="flex gap-4">
@@ -130,6 +211,105 @@ export function DetailEditor({
         />
       </Group>
 
+      <Group title="주요 성분">
+        {ingredients.map((item, index) => (
+          <div key={index} className="grid grid-cols-[1fr_2fr_auto] gap-3">
+            <Input
+              aria-label={`성분 ${index + 1} 이름`}
+              placeholder="글리세린"
+              maxLength={40}
+              value={item.name}
+              onChange={(event) =>
+                update({
+                  ingredients: replace(ingredients, index, {
+                    name: event.target.value,
+                  }),
+                })
+              }
+              required
+            />
+            <Input
+              aria-label={`성분 ${index + 1} 설명`}
+              placeholder="어떤 성분인지 한 문장"
+              maxLength={120}
+              value={item.text}
+              onChange={(event) =>
+                update({
+                  ingredients: replace(ingredients, index, {
+                    text: event.target.value,
+                  }),
+                })
+              }
+            />
+            <IconButton
+              label={`성분 ${index + 1} 제거`}
+              onClick={() =>
+                update({ ingredients: without(ingredients, index) })
+              }
+            >
+              <Trash2 />
+            </IconButton>
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
+          {[...known, ""].map((name) => (
+            <Button
+              key={name}
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={ingredients.length >= 8}
+              onClick={() =>
+                update({ ingredients: [...ingredients, { name, text: "" }] })
+              }
+            >
+              {name || "다른 성분"} 추가
+            </Button>
+          ))}
+        </div>
+        <p className="text-body-sm text-muted-foreground">
+          첫 번째 성분이 라벨에 적히고, 연결 설정에 있는 이름이면 성분으로
+          찾기에 나옵니다. 치료, 재생, 여드름 개선처럼 의약품으로 보일 수 있는
+          말은 적지 마세요. 전성분은 아래 상품 정보에 적습니다.
+        </p>
+      </Group>
+
+      <Group title="쓰는 방법">
+        {howto.map((text, index) => (
+          <div key={index} className="grid grid-cols-[1fr_auto] gap-3">
+            <Input
+              aria-label={`방법 ${index + 1}`}
+              placeholder="한 단계에 한 문장"
+              maxLength={160}
+              value={text}
+              onChange={(event) =>
+                update({
+                  howto: howto.map((item, i) =>
+                    i === index ? event.target.value : item,
+                  ),
+                })
+              }
+              required
+            />
+            <IconButton
+              label={`방법 ${index + 1} 제거`}
+              onClick={() => update({ howto: without(howto, index) })}
+            >
+              <Trash2 />
+            </IconButton>
+          </div>
+        ))}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={howto.length >= 6}
+          onClick={() => update({ howto: [...howto, ""] })}
+        >
+          방법 추가
+        </Button>
+      </Group>
+
       <Group title="옵션별 색과 사진">
         {swatches.map((swatch, index) => (
           <div key={swatch.value} className="flex flex-wrap items-center gap-2">
@@ -160,8 +340,7 @@ export function DetailEditor({
                 onClick={() =>
                   update({
                     swatches: replace(swatches, index, {
-                      image:
-                        swatch.image === image.url ? undefined : image.url,
+                      image: swatch.image === image.url ? undefined : image.url,
                     }),
                   })
                 }
@@ -206,7 +385,7 @@ export function DetailEditor({
           <div key={index} className="grid grid-cols-[1fr_2fr_auto] gap-3">
             <Input
               aria-label={`정보 ${index + 1} 이름`}
-              placeholder="소재"
+              placeholder="전성분"
               maxLength={30}
               value={fact.name}
               onChange={(event) =>
@@ -218,7 +397,7 @@ export function DetailEditor({
             />
             <Input
               aria-label={`정보 ${index + 1} 내용`}
-              placeholder="면 100%"
+              placeholder="포장에 적힌 그대로"
               maxLength={200}
               value={fact.value}
               onChange={(event) =>
@@ -268,7 +447,9 @@ export function DetailEditor({
             value={tableText}
             onChange={(event) => {
               setTableText(event.target.value);
-              update({ table: { ...table, ...textToTable(event.target.value) } });
+              update({
+                table: { ...table, ...textToTable(event.target.value) },
+              });
             }}
           />
         </TextField>
@@ -291,6 +472,69 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-title-md">{title}</h3>
       {children}
     </section>
+  );
+}
+
+type PackView = NonNullable<ProductDetail["pack"]>;
+const LABEL_FIELDS = [
+  ["top", "위"],
+  ["left", "왼쪽"],
+  ["width", "너비"],
+  ["height", "높이"],
+] as const;
+
+/** 병 사진 위에 라벨 자리를 점선으로 보여 준다. */
+function PackPreview({ pack }: { pack: PackView }) {
+  const { top, left, width, height } = pack.label;
+  return (
+    <div className="relative h-64 bg-muted">
+      <img
+        src={pack.image.url}
+        width={pack.image.width}
+        height={pack.image.height}
+        alt="선반에 세울 병"
+        className="h-full w-auto"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute border border-dashed border-foreground"
+        style={{
+          top: `${top}%`,
+          left: `${left}%`,
+          width: `${width}%`,
+          height: `${height}%`,
+        }}
+      />
+    </div>
+  );
+}
+
+function PercentField({
+  label,
+  helperText,
+  min = 0,
+  value,
+  onChange,
+}: {
+  label: string;
+  helperText: string;
+  min?: number;
+  value: number;
+  onChange(value: number): void;
+}) {
+  return (
+    <TextField label={label} helperText={helperText}>
+      <Input
+        type="number"
+        min={min}
+        max={100}
+        step={0.1}
+        value={value}
+        onChange={(event) =>
+          onChange(Math.min(100, Math.max(0, Number(event.target.value) || 0)))
+        }
+      />
+    </TextField>
   );
 }
 

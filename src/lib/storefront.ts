@@ -6,34 +6,38 @@ import {
   type ProductView,
   type CategoryView,
 } from "@/lib/commerce";
-// Keep links inside this shop; reject protocol-relative and script URLs.
-export const storefrontHref = z
-  .string()
-  .trim()
-  .max(500)
-  .refine(
-    (value) => /^\/(?!\/)/.test(value) && !/[\\\u0000-\u0020]/.test(value),
-    "쇼핑몰 내부 주소를 입력해주세요.",
-  );
+/** 빈 선반 사진. `line` 은 병이 서는 높이로, 사진 위에서부터의 비율(%)이다. */
+const shelfPhotoSchema = z.object({
+  image: imageSchema,
+  line: z.number().min(40).max(96),
+});
 export const storefrontSchema = z.object({
-  banners: z
+  /** 첫 화면의 선반. 배너이면서 상품 목록이다. */
+  shelf: z
+    .object({
+      /** PC 첫 화면. 가로 16:9 이고, 낮은 화면에서는 위가 잘린다. */
+      wide: shelfPhotoSchema.optional(),
+      /** 휴대폰 첫 화면. 세로 2:3. */
+      tall: shelfPhotoSchema.optional(),
+      /** 상품 목록과 상세의 한 칸. 세로 3:4. */
+      cell: shelfPhotoSchema.optional(),
+      productIds: z.array(entityId).max(28).default([]),
+    })
+    .default({ productIds: [] }),
+  /** 성분으로 찾기. 상품의 주요 성분과 이름으로 잇는다. */
+  ingredients: z
     .array(
       z.object({
-        image: imageSchema,
-        alt: z.string().trim().min(1).max(160),
-        href: storefrontHref,
-        enabled: z.boolean(),
-        /** 사진 위에 얹는 문구. 제목을 비우면 사진만 나온다(글자가 들어간 사진). */
-        title: z.string().trim().max(60).optional(),
-        text: z.string().trim().max(120).optional(),
-        /** 사진 배경색. 문구 자리의 바탕을 여기에 맞춘다. */
-        color: z
-          .string()
-          .regex(/^#[0-9a-f]{6}$/i)
-          .optional(),
+        name: z.string().trim().min(1).max(20),
+        /** 라벨과 큰 제목에 나오는 영어 이름. */
+        latin: z.string().trim().max(24).default(""),
+        /** 무엇인지 한 줄. */
+        text: z.string().trim().max(80).default(""),
+        /** 원료 사진. 정사각형. */
+        image: imageSchema.optional(),
       }),
     )
-    .max(12)
+    .max(8)
     .default([]),
   collections: z
     .array(
@@ -48,9 +52,13 @@ export const storefrontSchema = z.object({
     .default([]),
 });
 export type StorefrontInput = z.infer<typeof storefrontSchema>;
+export type ShelfPhoto = z.infer<typeof shelfPhotoSchema>;
 export type StorefrontView = {
   name: string;
-  banners: StorefrontInput["banners"];
+  shelf: Omit<StorefrontInput["shelf"], "productIds"> & {
+    products: ProductView[];
+  };
+  ingredients: StorefrontInput["ingredients"];
   collections: {
     title: string;
     image?: ImageAsset;
@@ -59,6 +67,7 @@ export type StorefrontView = {
   categories: CategoryView[];
 };
 export const emptyStorefront = (): StorefrontInput => ({
-  banners: [],
+  shelf: { productIds: [] },
+  ingredients: [],
   collections: [],
 });

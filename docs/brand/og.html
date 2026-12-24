@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- 공유 이미지의 원본. 이름, 한 줄, 병 사진을 고친 뒤 1200×630 화면으로 열어 찍어서 public/og.png 에 저장한다. -->
+<meta charset="utf-8" />
+<link
+  rel="stylesheet"
+  href="../../node_modules/@fontsource/old-standard-tt/latin-400.css"
+/>
+<style>
+  @font-face {
+    font-family: Pretendard;
+    src: url("../../src/app/fonts/PretendardVariable.woff2");
+    font-weight: 45 920;
+  }
+  body {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    margin: 0;
+    overflow: hidden;
+    /* 선반 윗면이 아래에서 107px 에 오게 벽 사진을 내린다. */
+    background: url("../../public/sample/wall-wide.webp") 0 0 / 1200px auto;
+    background-position-y: 5px;
+    color: #191713;
+  }
+  h1 {
+    position: absolute;
+    top: 40px;
+    left: 52px;
+    margin: 0;
+    font: 400 132px / 1 "Old Standard TT";
+    letter-spacing: -0.035em;
+  }
+  p {
+    position: absolute;
+    top: 66px;
+    right: 56px;
+    margin: 0;
+    font: 500 25px / 1.5 Pretendard;
+    letter-spacing: -0.03em;
+    text-align: right;
+  }
+  div {
+    position: absolute;
+    inset: auto 56px 107px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  span {
+    position: relative;
+    display: block;
+    height: calc(var(--h) * 3px);
+  }
+  img {
+    height: 100%;
+    filter: drop-shadow(0 2px 1px rgb(30 26 20 / 0.34))
+      drop-shadow(4px 0 7px rgb(40 36 28 / 0.17));
+  }
+  b {
+    position: absolute;
+    inset: var(--top) 0 auto;
+    font: 400 var(--size) / 1.02 "Old Standard TT";
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+</style>
+<h1>Old Formula</h1>
+<p>성분으로 고르는<br />스킨케어</p>
+<div>
+  <span style="--h: 98; --top: 51%; --size: 17px"
+    ><img src="../../public/sample/pack-toner.webp" /><b>Toner</b></span
+  >
+  <span style="--h: 60; --top: 60%; --size: 14px"
+    ><img src="../../public/sample/pack-niacinamide-serum.webp" /><b
+      >Serum</b
+    ></span
+  >
+  <span style="--h: 95; --top: 57%; --size: 27px"
+    ><img src="../../public/sample/pack-gel-cleanser.webp" /><b
+      >Gel<br />Cleanser</b
+    ></span
+  >
+  <span style="--h: 50; --top: 50%; --size: 27px"
+    ><img src="../../public/sample/pack-panthenol-cream.webp" /><b
+      >Cream</b
+    ></span
+  >
+  <span style="--h: 72; --top: 53%; --size: 22px"
+    ><img src="../../public/sample/pack-centella-water.webp" /><b
+      >Centella<br />Water</b
+    ></span
+  >
+  <span style="--h: 90; --top: 43%; --size: 14px"
+    ><img src="../../public/sample/pack-hand-cream.webp" /><b
+      >Hand<br />Cream</b
+    ></span
+  >
+</div>
