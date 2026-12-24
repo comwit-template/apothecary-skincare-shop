@@ -86,7 +86,7 @@ at the end. Cosmetics copy must not claim treatment, regeneration or acne improv
 | Colors | The `:root` block under "가게 테마" in `src/app/globals.css`, `themeColor` in `src/lib/pwa/config.ts`. Keep text contrast at 4.5:1 or more. |
 | Heading font | The `@fontsource` package imported in `src/app/layout.tsx` and `.storybook/preview.tsx`, and `--latin` |
 | Photos | `public/sample/`, at the ratios in the "사진" table of `README.md`. A bottle (`pack`) needs a transparent background, cropped to its edges; write its pixel `size`, its `height` on the shelf (tallest is 100) and where the label is. A product without `pack` stands with its first photo. When you change photos of another size, update `pictureSize`. Without photos, keep the sample ones that still fit and give the owner the list of what to replace. |
-| Favicon, app icon | `pnpm brand:icons <square picture>` |
+| Favicon, app icon | Edit `docs/brand/icon.html`, save a 1024×1024 screenshot, or take a square logo, then `pnpm brand:icons <square picture>` |
 | Share image | Edit `docs/brand/og.html`, open it at 1200×630 and save the screenshot as `public/og.png` |
 
 ## If something fails

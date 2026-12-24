@@ -29,6 +29,8 @@
   --brand-ink: var(--ink);
   --brand-surface: var(--tile);
   --surface-subtle: #eeefed;
+  --fill: #e9e9e5; /* 누르거나 올렸을 때 */
+  --fill-strong: #dcdcd7;
   --line: #dcdcd8;
   --line-strong: #b9b8b2;
   --radius: 0px;
@@ -98,6 +100,10 @@
   border-radius: 0;
   font-size: 15px;
   font-weight: 500;
+}
+
+[data-slot="button"].rounded-pill:not([data-slot="app-bar"] *) {
+  border-radius: 0;
 }
 
 /* ── 머리글 ───────────────────────────────────────── */
@@ -447,12 +453,20 @@
   font-weight: 400;
   line-height: 1.4;
 }
-.of-picker button:is(:hover, [aria-pressed="true"]) {
+.of-picker button[aria-pressed="true"] {
   text-decoration-color: currentColor;
 }
-.of-picker:has([aria-pressed="true"])
-  button:not([aria-pressed="true"], :hover) {
-  opacity: 0.45;
+.of-picker:has([aria-pressed="true"]) button:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .of-picker button:hover {
+    text-decoration-color: currentColor;
+  }
+  .of-picker:has([aria-pressed="true"])
+    button:not([aria-pressed="true"]):hover {
+    opacity: 1;
+  }
 }
 .of-picker-note {
   font-size: 13px;
