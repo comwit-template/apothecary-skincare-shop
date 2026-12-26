@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatMoney, type ProductView, type SkuView } from "@/lib/commerce";
-import { shopInfo } from "@/lib/shop-info";
+import { sampleShop } from "@/lib/shop-mode";
+import { shopInfo, sampleShipping } from "@/lib/shop-info";
 import { buyableSku } from "@/lib/shelf";
 import { useCart } from "@/services/app/state/cart";
 import { useUser } from "@/services/app/state/user";
@@ -45,6 +46,10 @@ export function Purchase({
   const me = useUser((s) => s.me.data);
   const sku = product.skus.find((item) => item.id === skuId);
   const canBuy = Boolean(buyableSku(product));
+  const delivery = sampleShop
+    ? `배송비 ${formatMoney(sampleShipping.fee)} · ${formatMoney(sampleShipping.freeFrom)} 이상 무료`
+    : shopInfo.delivery;
+  const option = product.skus[0]?.options[0]?.name;
   const blocked =
     !sku || !sku.active || cart.busy || quantity > Math.min(99, sku.available);
   async function submit(buy: boolean) {
@@ -57,13 +62,13 @@ export function Purchase({
   }
   const addedNote = added && (
     <p role="status" className="of-added">
-      장바구니에 담았어요. <Link href="/cart">장바구니 보기</Link>
+      장바구니에 담았습니다. <Link href="/cart">장바구니 보기</Link>
     </p>
   );
   const options = (
     <div className="shop-options">
       <fieldset disabled={cart.busy}>
-        <legend>{product.skus[0]?.options[0]?.name ?? "상품 옵션"}</legend>
+        <legend>{option ?? "상품 옵션"}</legend>
         <div className="of-sizes">
           {product.skus.map((item) => {
             const soldOut = !item.active || item.available < 1;
@@ -113,7 +118,7 @@ export function Purchase({
         </Button>
       ) : !me ? (
         <Button size="lg" asChild>
-          <Link href="/login">로그인하고 구매하기</Link>
+          <Link href="/login">로그인하기</Link>
         </Button>
       ) : (
         <div className="shop-purchase-actions">
@@ -123,30 +128,34 @@ export function Purchase({
             disabled={blocked}
             onClick={() => void submit(false)}
           >
-            장바구니
+            담기
           </Button>
           <Button
             size="lg"
             disabled={blocked}
             onClick={() => void submit(true)}
           >
-            구매하기
+            담고 장바구니 보기
           </Button>
         </div>
       )}
       {!mobile && addedNote}
-      {shopInfo.delivery && (
-        <p className="of-delivery">배송 · {shopInfo.delivery}</p>
-      )}
+      {delivery && <p className="of-delivery">{delivery}</p>}
     </div>
   );
   return mobile ? (
     <>
       {addedNote}
       <div className="shop-buy-bar">
-        <span>{product.priceLabel}</span>
+        <span>{sku?.priceLabel ?? product.priceLabel}</span>
         <Button size="lg" disabled={!canBuy} onClick={() => setOpen(true)}>
-          {canBuy ? "구매하기" : "품절"}
+          {!canBuy
+            ? "품절"
+            : product.skus.length === 1
+              ? "수량 선택"
+              : option === "용량"
+                ? "용량 선택"
+                : "옵션 선택"}
         </Button>
       </div>
       <BottomSheet open={open} onOpenChange={setOpen}>

@@ -158,7 +158,9 @@ it.each([
     expect(cart.total).toBe(cart.subtotal + cart.shippingFee);
     await expect(
       sampleCart.setQuantity(products[0].skus[0].id, 1000),
-    ).rejects.toThrow("까지 담을 수 있어요");
+    ).rejects.toThrow(
+      `최대 ${products[0].skus[0].available}개까지 담을 수 있습니다`,
+    );
 
     const id = await sampleOrders.place();
     expect((await sampleCart.find()).items).toEqual([]);
@@ -182,4 +184,30 @@ it("shows the same setup message in the admin guide, README and AGENTS", () => {
   const blanks = SETUP_PROMPT.split("\n").filter((line) => line.endsWith(":"));
   expect(blanks.length).toBeGreaterThanOrEqual(5);
   expect(blanks.length).toBeLessThanOrEqual(8);
+});
+
+it("keeps the 500ml cleanser total and sample payment status through checkout", async () => {
+  const cleanser = products.find((item) => item.id === "gel-cleanser")!;
+  expect(holds(cleanser, "글리세린")).toBe(true);
+  const sku = cleanser.skus.find((item) => item.optionLabel === "500ml")!;
+  await sampleCart.setQuantity(sku.id, 2);
+  expect(await sampleCart.find()).toMatchObject({
+    subtotal: 76000,
+    shippingFee: 0,
+  });
+  await sampleCart.setQuantity(sku.id, 1);
+  expect(await sampleCart.find()).toMatchObject({
+    subtotal: 38000,
+    shippingFee: 3000,
+    total: 41000,
+  });
+  const id = await sampleOrders.place();
+  expect(await sampleOrders.find(id)).toMatchObject({
+    total: 41000,
+    payment: null,
+    shipment: null,
+    paymentLabel: "결제 없음",
+    fulfillmentLabel: "배송 없음",
+    items: [{ optionLabel: "500ml", unitPrice: 38000, quantity: 1 }],
+  });
 });

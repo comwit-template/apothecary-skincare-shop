@@ -12,7 +12,7 @@ export function Story({ detail }: { detail: ProductView["detail"] }) {
     <div className="shop-story">
       {ingredients.length > 0 && (
         <section className="of-split">
-          <h2>병에 담은 것</h2>
+          <h2>주요 성분</h2>
           <ul className="of-contents">
             {ingredients.map(({ name, text }) => {
               const match = known.find((item) => item.name === name);
@@ -67,7 +67,7 @@ export function Story({ detail }: { detail: ProductView["detail"] }) {
       )}
       {howto.length > 0 && (
         <section className="of-split">
-          <h2>쓰는 방법</h2>
+          <h2>사용법</h2>
           <ol className="of-howto">
             {howto.map((text, index) => (
               <li key={index}>{text}</li>

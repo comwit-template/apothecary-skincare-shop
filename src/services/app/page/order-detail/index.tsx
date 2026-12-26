@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney } from "@/lib/commerce";
 import { useOrders } from "@/services/app/state/orders";
 import { Button } from "@/lib/components/ui/button";
 import { Alert } from "@/lib/components/ui/alert";
@@ -52,7 +53,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
                 {item.optionLabel} · {item.quantity}개
               </p>
             </div>
-            <strong>{item.priceLabel}</strong>
+            <strong>{formatMoney(item.unitPrice * item.quantity)}</strong>
           </li>
         ))}
       </ul>
@@ -63,18 +64,20 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
         </div>
         <div>
           <dt>배송비</dt>
-          <dd>{order.shippingLabel}</dd>
+          <dd>{order.shippingFee ? order.shippingLabel : "무료"}</dd>
         </div>
         <div>
-          <dt>총 결제금액</dt>
+          <dt>총 주문 금액</dt>
           <dd>{order.totalLabel}</dd>
         </div>
-        <div>
-          <dt>배송지</dt>
-          <dd>
-            {order.address.address} {order.address.detail}
-          </dd>
-        </div>
+        {order.status !== "sample" && (
+          <div>
+            <dt>배송지</dt>
+            <dd>
+              {order.address.address} {order.address.detail}
+            </dd>
+          </div>
+        )}
         {order.shipment && (
           <div>
             <dt>배송 조회</dt>

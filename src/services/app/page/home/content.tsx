@@ -39,7 +39,7 @@ export function HomeContent({ newArrivals }: { newArrivals: ReactNode }) {
       {collections.slice(0, 1).map(section)}
       {pictured.length > 0 && (
         <section className="of-raw" aria-labelledby="of-raw-title">
-          <h2 id="of-raw-title">병에 담은 것</h2>
+          <h2 id="of-raw-title">주요 성분</h2>
           <ul>
             {pictured.map(({ name, latin, image }) => (
               <li key={name}>

@@ -5,7 +5,7 @@ export const shopInfo = {
   wordmark: "Old Formula",
   /** 검색 결과와 공유 미리보기에 나오는 한 문장. */
   description:
-    "선반에 나란히 세운 갈색 병의 스킨케어. 성분 하나를 고르면 그 성분이 든 병만 남아요.",
+    "판테놀, 글리세린 등 주요 성분으로 스킨케어 제품을 찾고 용량별 가격을 비교하세요.",
   company: "올드포뮬러",
   owner: "홍길동",
   businessNumber: "000-00-00000",
@@ -14,7 +14,9 @@ export const shopInfo = {
   /** 하단에 나온다. 비우면 나오지 않는다. */
   hours: "평일 10:00–17:00",
   /** 배송 안내. 상품 상세의 구매 버튼 아래에 나온다. 비우면 나오지 않는다. */
-  delivery: "출고일과 배송비를 적어 주세요",
+  delivery: "",
   phone: "010-0000-0000",
   email: "hello@example.com",
 } as const;
+
+export const sampleShipping = { fee: 3000, freeFrom: 50000 } as const;

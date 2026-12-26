@@ -86,8 +86,19 @@ export default function ProductDetail({
         <section className="shop-product-info">
           {number && <p className="of-number">No.{number}</p>}
           <h1>{product.name}</h1>
+          {isMobile ? (
+            <ul className="of-volume-prices" aria-label="옵션별 가격">
+              {product.skus.map((item) => (
+                <li key={item.id}>
+                  {item.optionLabel}{" "}
+                  {item.active && item.available > 0 ? item.priceLabel : "품절"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            purchase
+          )}
           <p className="shop-description">{product.description}</p>
-          {!isMobile && purchase}
         </section>
         <Story detail={product.detail} />
         {isMobile && purchase}

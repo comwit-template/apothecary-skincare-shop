@@ -20,7 +20,7 @@ export default function Cart() {
           <CartItems userId={me.id} />
         ) : (
           <div className="shop-empty">
-            <p>로그인하면 담아 둔 상품을 볼 수 있어요.</p>
+            <p>로그인하면 담아 둔 상품을 확인할 수 있습니다.</p>
             <Button size="lg" asChild>
               <Link href="/login">로그인</Link>
             </Button>
@@ -51,7 +51,7 @@ function CartItems({ userId }: { userId: string }) {
   if (cart.items.length === 0)
     return (
       <div className="shop-empty">
-        <p>아직 담은 상품이 없어요.</p>
+        <p>장바구니가 비어 있습니다.</p>
         <div>
           <Button size="lg" asChild>
             <Link href="/ingredients">성분으로 찾기</Link>
@@ -128,11 +128,11 @@ function CartItems({ userId }: { userId: string }) {
         </dl>
         {state.busy || cart.items.some((item) => !item.purchasable) ? (
           <Button size="lg" disabled>
-            주문하기
+            주문서 보기
           </Button>
         ) : (
           <Button size="lg" asChild>
-            <Link href="/checkout">주문하기</Link>
+            <Link href="/checkout">주문서 보기</Link>
           </Button>
         )}
       </div>

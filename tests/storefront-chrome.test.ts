@@ -75,7 +75,9 @@ it("moves the store header with the tab group and leaves a single reveal bar on 
   expect(html.match(/data-slot="app-bar"/g)).toHaveLength(1);
   expect(html).toContain('data-behavior="reveal"');
   expect(html).toMatch(/<div class="shop-buy-bar">/);
-  expect(html).toContain("구매하기");
+  expect(html).toContain("수량 선택");
+  expect(html).toContain("옵션별 가격");
+  expect(html).toContain(product.skus[0].priceLabel);
 });
 
 it("keeps desktop navigation and inline purchase options without mobile controls", () => {

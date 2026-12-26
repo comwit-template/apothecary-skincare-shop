@@ -60,7 +60,7 @@ export function IngredientIndex() {
       </div>
       <section aria-labelledby="of-index-products">
         <h2 id="of-index-products">
-          {chosen.name} · 병 {products.length}개
+          {chosen.name} 함유 제품 {products.length}개
         </h2>
         {products.length > 0 ? (
           <Cabinet products={products} />

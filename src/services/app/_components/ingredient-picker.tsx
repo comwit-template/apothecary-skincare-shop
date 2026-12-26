@@ -43,12 +43,12 @@ export function IngredientPicker({
             onClick={() => onPick(name === picked ? "" : name)}
           >
             {name}
-            <small>{products.filter((p) => holds(p, name)).length}</small>
+            <small>{products.filter((p) => holds(p, name)).length}개</small>
           </Button>
         ))}
       </div>
       <p aria-live="polite" className="of-picker-note">
-        {chosen?.text ?? "하나를 고르면 그 성분이 든 병만 남아요."}
+        {chosen?.text ?? "선택한 성분을 함유한 제품만 선명하게 보입니다."}
       </p>
     </div>
   );

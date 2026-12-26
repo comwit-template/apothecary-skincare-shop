@@ -50,7 +50,7 @@ export function Catalog({ params }: { params: URLSearchParams }) {
         )}
       </h1>
       {categories.length > 0 && (
-        <nav aria-label="종류 거르기" className="shop-filters">
+        <nav aria-label="상품 종류" className="shop-filters">
           <ul>
             {link("", text.allCategories)}
             {categories.map((c) => link(c.id, c.name))}
